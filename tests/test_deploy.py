@@ -205,6 +205,19 @@ class DeployTests(unittest.TestCase):
             "# Project File Structure\n"))
         self.assertTrue((self.project / FILES[-1]).is_file())
 
+    def test_approved_overwrites_restore_all_generated_content(self):
+        self.run_deploy()
+        expected = {name: (self.project / name).read_bytes() for name in FILES}
+        for name in FILES:
+            self.write_existing(name, "replace this content\n")
+
+        self.run_deploy("".join("y\n" if index % 2 == 0 else "Y\n"
+                                for index in range(len(FILES))))
+
+        for name, content in expected.items():
+            with self.subTest(path=name):
+                self.assertEqual((self.project / name).read_bytes(), content)
+
     def test_empty_answer_skips_file(self):
         target = self.write_existing(FILES[0], "keep\n")
         self.run_deploy("\n")

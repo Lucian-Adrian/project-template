@@ -244,6 +244,18 @@ class DeployTests(unittest.TestCase):
         self.run_deploy("\n")
         self.assertEqual(target.read_text(encoding="utf-8"), "keep\n")
 
+    def test_declined_overwrites_preserve_exact_file_bytes(self):
+        content = b"\x00\xffkeep\r\nno trailing newline"
+        targets = [self.write_existing(name, "") for name in FILES]
+        for target in targets:
+            target.write_bytes(content)
+
+        self.run_deploy("n\nN\n" * len(FILES))
+
+        for target in targets:
+            with self.subTest(path=target.relative_to(self.project)):
+                self.assertEqual(target.read_bytes(), content)
+
     def test_empty_existing_files_are_preserved_by_default(self):
         targets = [self.write_existing(name, "") for name in FILES]
         self.run_deploy("\n" * len(FILES))

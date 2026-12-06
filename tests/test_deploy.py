@@ -106,6 +106,15 @@ class DeployTests(unittest.TestCase):
             self.assertTrue((self.project / name).is_file(), name)
             self.assertGreater((self.project / name).stat().st_size, 0, name)
 
+    def test_generated_configs_match_repository_templates(self):
+        self.run_deploy()
+        for name in (".editorconfig", "Dockerfile", "docker-compose.yml"):
+            with self.subTest(file=name):
+                expected = (SCRIPT.parent / name).read_text(encoding="utf-8")
+                generated = (self.project / "config" / name).read_text(
+                    encoding="utf-8")
+                self.assertEqual(generated, expected)
+
     def test_absolute_script_path_scaffolds_working_directory(self):
         script_directory = self.project.parent / "script folder"
         script_directory.mkdir()

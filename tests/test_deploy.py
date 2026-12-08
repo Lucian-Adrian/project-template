@@ -222,6 +222,12 @@ class DeployTests(unittest.TestCase):
             "Example.class": False,
             "__pycache__/example.pyc": True,
             ".env": True,
+            "node_modules/example/index.js": True,
+            "frontend/node_modules/example/index.js": True,
+            "package-lock.json": False,
+            "frontend/package-lock.json": False,
+            "yarn.lock": False,
+            "frontend/yarn.lock": False,
         }
         for name, ignored in cases.items():
             with self.subTest(path=name):

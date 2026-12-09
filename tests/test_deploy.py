@@ -115,6 +115,36 @@ class DeployTests(unittest.TestCase):
                     encoding="utf-8")
                 self.assertEqual(generated, expected)
 
+    def test_existing_git_repository_preserves_staged_work(self):
+        subprocess.run(
+            ["git", "init", "--quiet"], cwd=self.project,
+            check=True, capture_output=True, timeout=10,
+        )
+        target = self.write_existing("source.txt", "staged content\n")
+        subprocess.run(
+            ["git", "add", "--", target.name], cwd=self.project,
+            check=True, capture_output=True, timeout=10,
+        )
+        metadata = {
+            name: (self.project / ".git" / name).read_bytes()
+            for name in ("HEAD", "index")
+        }
+        target.write_text("unstaged content\n", encoding="utf-8")
+
+        self.run_deploy()
+
+        for name, content in metadata.items():
+            with self.subTest(file=name):
+                self.assertEqual(
+                    (self.project / ".git" / name).read_bytes(), content)
+        self.assertEqual(target.read_text(encoding="utf-8"),
+                         "unstaged content\n")
+        staged = subprocess.run(
+            ["git", "show", ":source.txt"], cwd=self.project,
+            check=True, text=True, capture_output=True, timeout=10,
+        )
+        self.assertEqual(staged.stdout, "staged content\n")
+
     def test_absolute_script_path_scaffolds_working_directory(self):
         script_directory = self.project.parent / "script folder"
         script_directory.mkdir()

@@ -280,6 +280,21 @@ class DeployTests(unittest.TestCase):
             "# Project File Structure\n"))
         self.assertTrue((self.project / FILES[-1]).is_file())
 
+    def test_missing_files_do_not_consume_overwrite_answers(self):
+        skipped = self.write_existing("docs/file-structure.md", "keep structure\n")
+        replaced = self.write_existing("config/docker-compose.yml", "old config\n")
+
+        self.run_deploy("n\nY\n")
+
+        self.assertEqual(skipped.read_text(encoding="utf-8"), "keep structure\n")
+        self.assertEqual(
+            replaced.read_text(encoding="utf-8"),
+            (SCRIPT.parent / "docker-compose.yml").read_text(encoding="utf-8"),
+        )
+        for name in FILES:
+            with self.subTest(path=name):
+                self.assertTrue((self.project / name).is_file())
+
     def test_approved_overwrites_restore_all_generated_content(self):
         self.run_deploy()
         expected = {name: (self.project / name).read_bytes() for name in FILES}

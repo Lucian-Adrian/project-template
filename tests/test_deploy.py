@@ -145,6 +145,37 @@ class DeployTests(unittest.TestCase):
         )
         self.assertEqual(staged.stdout, "staged content\n")
 
+    def test_separate_git_directory_preserves_staged_work(self):
+        metadata_directory = self.project.parent / "git metadata"
+        subprocess.run(
+            ["git", "init", "--quiet", "--separate-git-dir",
+             str(metadata_directory)], cwd=self.project,
+            check=True, capture_output=True, timeout=10,
+        )
+        target = self.write_existing("source.txt", "staged content\n")
+        subprocess.run(
+            ["git", "add", "--", target.name], cwd=self.project,
+            check=True, capture_output=True, timeout=10,
+        )
+        git_file = self.project / ".git"
+        original_git_file = git_file.read_bytes()
+        original_index = (metadata_directory / "index").read_bytes()
+        target.write_text("unstaged content\n", encoding="utf-8")
+
+        self.run_deploy()
+
+        self.assertTrue(git_file.is_file())
+        self.assertEqual(git_file.read_bytes(), original_git_file)
+        self.assertEqual((metadata_directory / "index").read_bytes(),
+                         original_index)
+        self.assertEqual(target.read_text(encoding="utf-8"),
+                         "unstaged content\n")
+        staged = subprocess.run(
+            ["git", "show", ":source.txt"], cwd=self.project,
+            check=True, text=True, capture_output=True, timeout=10,
+        )
+        self.assertEqual(staged.stdout, "staged content\n")
+
     def test_absolute_script_path_scaffolds_working_directory(self):
         script_directory = self.project.parent / "script folder"
         script_directory.mkdir()

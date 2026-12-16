@@ -326,6 +326,17 @@ class DeployTests(unittest.TestCase):
             with self.subTest(path=name):
                 self.assertTrue((self.project / name).is_file())
 
+    def test_backslash_answer_does_not_consume_next_overwrite_choice(self):
+        skipped = self.write_existing(FILES[0], "keep instructions\n")
+        replaced = self.write_existing(FILES[1], "old structure\n")
+
+        self.run_deploy("y\\\nY\n")
+
+        self.assertEqual(skipped.read_text(encoding="utf-8"), "keep instructions\n")
+        self.assertTrue(replaced.read_text(encoding="utf-8").startswith(
+            "# Project File Structure\n"))
+        self.assertTrue((self.project / FILES[-1]).is_file())
+
     def test_approved_overwrites_restore_all_generated_content(self):
         self.run_deploy()
         expected = {name: (self.project / name).read_bytes() for name in FILES}

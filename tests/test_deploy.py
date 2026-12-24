@@ -196,6 +196,26 @@ class DeployTests(unittest.TestCase):
         for name in FILES:
             self.assertTrue((self.project / name).is_file(), name)
 
+    def test_symlinked_script_preserves_original_during_cleanup(self):
+        original = self.project.parent / "original deploy.sh"
+        shutil.copyfile(SCRIPT, original)
+        original_content = original.read_bytes()
+        link = self.project / "deploy link.sh"
+        link.symlink_to(original)
+
+        result = subprocess.run(
+            ["bash", link.name], cwd=self.project, input="",
+            text=True, capture_output=True, timeout=10,
+        )
+
+        self.assertEqual(result.returncode, 0, "Scaffolder failed")
+        self.assertFalse(link.is_symlink())
+        self.assertFalse(link.exists())
+        self.assertEqual(original.read_bytes(), original_content)
+        for name in FILES:
+            with self.subTest(path=name):
+                self.assertTrue((self.project / name).is_file(), name)
+
     def test_relative_script_path_scaffolds_working_directory(self):
         script_directory = self.project.parent / "script folder"
         script_directory.mkdir()

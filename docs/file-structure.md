@@ -2,7 +2,7 @@
 
 ## Directory Tree
 
-`
+```
 project-root/
 ├── .github/
 │   └── copilot-instructions.md
@@ -23,5 +23,5 @@ project-root/
 ├── changelog.md
 ├── contributing.md
 └── readme.md
-`
+```
 
